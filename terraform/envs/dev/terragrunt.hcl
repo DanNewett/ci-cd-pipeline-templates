@@ -1,0 +1,1 @@
+terraform { source = "../../modules/example-module" }

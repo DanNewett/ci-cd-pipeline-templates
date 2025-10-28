@@ -1,0 +1,19 @@
+pipeline {
+  agent any
+  options { timestamps() }
+  parameters {
+    choice(name: 'ENV', choices: ['dev','qa','prod'], description: 'Target environment')
+  }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Validate') {
+      steps {
+        sh 'terraform fmt -check -recursive'
+        sh 'cd terraform && terraform init -backend=false && terraform validate'
+      }
+    }
+    stage('Plan') { steps { sh 'cd terraform/envs/${ENV} && terragrunt run-all plan -no-color' } }
+    stage('Approve') { when { expression { params.ENV != 'dev' } } steps { input message: 'Promote?', ok: 'Deploy' } }
+    stage('Apply') { steps { sh 'cd terraform/envs/${ENV} && terragrunt run-all apply -auto-approve' } }
+  }
+}
